@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ШреССенджер - Реальный чат</title>
+    <link rel="stylesheet" href="style.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+  </head>
+  <body>
+    <div class="app-container">
+      <!-- Левая панель: Контакты и каналы -->
+      <div class="sidebar">
+        <div class="sidebar-header">
+          <div class="logo">
+            <i class="fas fa-atom logo-icon"></i>
+            <h1>ШреССенджер</h1>
+          </div>
+          <div class="user-profile" id="user-profile">
+            <div class="user-avatar" id="user-avatar">?</div>
+            <div class="user-info">
+              <div class="username" id="username">Гость</div>
+              <div class="user-status online" id="user-status">
+                Подключение...
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-tabs">
+          <button class="tab-btn active" data-tab="channels">
+            <i class="fas fa-hashtag"></i> Каналы
+          </button>
+          <button class="tab-btn" data-tab="contacts">
+            <i class="fas fa-user-friends"></i> Контакты
+          </button>
+          <button class="tab-btn" data-tab="create">
+            <i class="fas fa-plus"></i> Создать
+          </button>
+        </div>
+
+        <div class="tab-content active" id="channels-tab">
+          <div class="section-header">
+            <h3><i class="fas fa-hashtag"></i> Каналы</h3>
+            <button class="icon-btn" id="refresh-channels" title="Обновить">
+              <i class="fas fa-sync-alt"></i>
+            </button>
+          </div>
+          <div class="channels-list" id="channels-list">
+            <!-- Каналы будут загружены здесь -->
+          </div>
+        </div>
+
+        <div class="tab-content" id="contacts-tab">
+          <div class="section-header">
+            <h3><i class="fas fa-user-friends"></i> Контакты</h3>
+            <button class="icon-btn" id="add-contact" title="Добавить контакт">
+              <i class="fas fa-user-plus"></i>
+            </button>
+          </div>
+          <div class="contacts-list" id="contacts-list">
+            <!-- Контакты будут загружены здесь -->
+          </div>
+        </div>
+
+        <div class="tab-content" id="create-tab">
+          <div class="section-header">
+            <h3><i class="fas fa-plus"></i> Создать канал</h3>
+          </div>
+          <div class="create-form">
+            <input
+              type="text"
+              id="channel-name"
+              placeholder="Название канала"
+              class="form-input"
+            />
+            <textarea
+              id="channel-desc"
+              placeholder="Описание канала"
+              class="form-textarea"
+            ></textarea>
+            <select id="channel-type" class="form-select">
+              <option value="public">Публичный</option>
+              <option value="private">Приватный</option>
+            </select>
+            <button id="create-channel-btn" class="primary-btn">
+              <i class="fas fa-plus-circle"></i> Создать канал
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Основная область: Чат -->
+      <div class="main-area">
+        <div class="chat-header" id="chat-header">
+          <div class="chat-info">
+            <i class="fas fa-hashtag"></i>
+            <h2 id="current-channel">Выберите канал</h2>
+            <div class="channel-desc" id="channel-desc">Начните общение!</div>
+          </div>
+          <div class="chat-stats"><span id="online-count">0</span> онлайн</div>
+        </div>
+
+        <div class="messages-container" id="messages-container">
+          <!-- Сообщения будут появляться здесь -->
+          <div class="welcome-message" id="welcome-message">
+            <i class="fas fa-atom welcome-icon"></i>
+            <h2>Добро пожаловать в ШреССенджер!</h2>
+            <p>Кот одновременно и жив, и мёртв... как ваши сообщения</p>
+            <p>Выберите канал слева, чтобы начать общение</p>
+          </div>
+        </div>
+
+        <div
+          class="message-input-area"
+          id="message-input-area"
+          style="display: none"
+        >
+          <div class="input-container">
+            <input
+              type="text"
+              id="message-input"
+              placeholder="Напишите сообщение... (Enter для отправки)"
+              class="message-input"
+              disabled
+            />
+            <div class="input-actions">
+              <button id="send-button" class="send-btn" disabled>
+                <i class="fas fa-paper-plane"></i>
+              </button>
+            </div>
+          </div>
+          <div class="typing-indicator" id="typing-indicator"></div>
+        </div>
+      </div>
+
+      <!-- Модальное окно для входа -->
+      <div class="modal-overlay" id="login-modal" style="display: flex">
+        <div class="modal">
+          <div class="modal-header">
+            <i class="fas fa-atom modal-icon"></i>
+            <h2>Вход в ШреССенджер</h2>
+          </div>
+          <div class="modal-body">
+            <p>Введите имя пользователя, чтобы начать общение</p>
+            <input
+              type="text"
+              id="login-username"
+              placeholder="Ваше имя"
+              class="modal-input"
+              maxlength="20"
+            />
+            <div class="color-picker">
+              <label>Выберите цвет аватара:</label>
+              <div class="color-options">
+                <div
+                  class="color-option"
+                  style="background-color: #4cc9f0"
+                  data-color="#4cc9f0"
+                ></div>
+                <div
+                  class="color-option"
+                  style="background-color: #4361ee"
+                  data-color="#4361ee"
+                ></div>
+                <div
+                  class="color-option"
+                  style="background-color: #3a0ca3"
+                  data-color="#3a0ca3"
+                ></div>
+                <div
+                  class="color-option"
+                  style="background-color: #7209b7"
+                  data-color="#7209b7"
+                ></div>
+                <div
+                  class="color-option"
+                  style="background-color: #f72585"
+                  data-color="#f72585"
+                ></div>
+                <div
+                  class="color-option"
+                  style="background-color: #4ade80"
+                  data-color="#4ade80"
+                ></div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button id="login-btn" class="primary-btn modal-btn">
+              <i class="fas fa-sign-in-alt"></i> Войти
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Модальное окно для добавления контакта -->
+      <div class="modal-overlay" id="add-contact-modal">
+        <div class="modal">
+          <div class="modal-header">
+            <i class="fas fa-user-plus"></i>
+            <h2>Добавить контакт</h2>
+            <button
+              class="close-modal"
+              onclick="closeModal('add-contact-modal')"
+            >
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="modal-body">
+            <p>Введите имя пользователя для добавления в контакты</p>
+            <input
+              type="text"
+              id="contact-username"
+              placeholder="Имя пользователя"
+              class="modal-input"
+            />
+          </div>
+          <div class="modal-footer">
+            <button
+              class="secondary-btn modal-btn"
+              onclick="closeModal('add-contact-modal')"
+            >
+              Отмена
+            </button>
+            <button id="confirm-add-contact" class="primary-btn modal-btn">
+              Добавить
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
